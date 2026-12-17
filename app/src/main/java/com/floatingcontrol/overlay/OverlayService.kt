@@ -31,6 +31,11 @@ class OverlayService : Service() {
         private const val CHANNEL_ID = "floating_control"
         private const val NOTIFICATION_ID = 1
         const val ACTION_STOP = "com.floatingcontrol.overlay.STOP"
+
+        // Broadcast sent to the target app (e.g. your Mines demo game).
+        // The target app must register a receiver for this action itself.
+        const val ACTION_SET_OPACITY = "com.floatingcontrol.ACTION_SET_OPACITY"
+        const val EXTRA_OPACITY = "opacity" // Int, 0..100
     }
 
     private var wm: WindowManager? = null
@@ -181,8 +186,8 @@ class OverlayService : Service() {
 
         fun applyOpacity(value: Int) {
             opacity = value.coerceIn(0, 100)
-            label.text = "Panel Opacity: $opacity%"
-            background.alpha = opacity * 255 / 100
+            label.text = "Game Tile Opacity: $opacity%"
+            sendOpacityToTarget(opacity)
         }
 
         val slider = SeekBar(this).apply {
@@ -216,6 +221,17 @@ class OverlayService : Service() {
         val lp = overlayParams(dp(290), WindowManager.LayoutParams.WRAP_CONTENT)
         header.setOnTouchListener(DragTouch(lp))
         swapView(root, lp)
+    }
+
+    /**
+     * Tells the target app to change its own tiles' opacity.
+     * Android doesn't let one app change another app's views directly,
+     * so the target app listens for this broadcast and applies it itself.
+     */
+    private fun sendOpacityToTarget(value: Int) {
+        sendBroadcast(
+            Intent(ACTION_SET_OPACITY).putExtra(EXTRA_OPACITY, value)
+        )
     }
 
     private fun showMiniIcon() {
